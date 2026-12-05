@@ -11,6 +11,9 @@ Input: $ARGUMENTS
 - If the input is `resume SCRUM-<n>`: load that Epic from Jira, read its labels, child Story statuses, and open bug Tasks, and start at the first unfinished stage below.
 - Otherwise treat the input as a new feature idea and start at stage 1.
 
+## Scope check
+After loading the Epic, if it has label `postMVP`: run only stages 1–2 (requirements and analysis) if asked, then stop with `🛑 postMVP — Epic <key> is out of MVP scope; a human must remove the postMVP label before build work starts.` Never start stages 4–13 for it.
+
 ## Stages
 1. **Requirements** → `requirements-author` with the feature idea.
 2. **Analysis** → `requirements-analyst` with the Epic key.

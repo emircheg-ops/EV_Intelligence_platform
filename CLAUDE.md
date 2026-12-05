@@ -7,7 +7,8 @@ Every agent reads this file. Keep it accurate: it is the single source of truth 
 
 - **What:** a multi-agent research, comparison and decision-support system for electric vehicles (EV comparison, TCO, evidence-backed recommendations).
 - **Source of truth for requirements:** Jira Epic **SCRUM-33 "EV Intelligence Platform - Idea"** and its child Stories. `docs/project-description.md` is a read-only copy of the original project description for reference; if it disagrees with Jira, Jira wins.
-- **Product stack (from the project description; confirm in Sprint 0):** Python + FastAPI + GraphQL API, Claude Agent SDK for the product's own research agents, PostgreSQL (+ pgvector), S3, SQS/EventBridge, ECS Fargate, Secrets Manager, CloudWatch + OpenTelemetry.
+- **API (decided):** the client-facing API is **GraphQL** — see "API conventions" below and `docs/decisions/0001-graphql-api.md`. No public REST endpoints except `/health` and `/ready`.
+- **Product stack (from the project description; confirm the rest in Sprint 0):** Python + FastAPI hosting a GraphQL API, Claude Agent SDK for the product's own research agents, PostgreSQL (+ pgvector), S3, SQS/EventBridge, ECS Fargate, Secrets Manager, CloudWatch + OpenTelemetry.
 - Do not confuse the two kinds of agents: `.claude/agents/` are the **delivery** agents that build this repo; the product's **runtime** agents (Research Supervisor, Market Research, Specification Analyst, Charging Specialist, Financial Analyst, Reliability & Warranty Analyst, Critic, Recommendation) are application code under `src/ev_intelligence/`.
 
 ## Systems
@@ -69,7 +70,7 @@ Agents must stop and wait at these gates. They never approve on a human's behalf
 
 ## Engineering conventions
 
-- **Language**: Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2 (if a DB is needed). Packaging with `pyproject.toml`.
+- **Language**: Python 3.12+, FastAPI (as the ASGI host), Strawberry GraphQL, Pydantic v2, SQLAlchemy 2 (if a DB is needed). Packaging with `pyproject.toml`.
 - **Quality**: `ruff` (lint + format), `mypy --strict` on `src/`, `pytest` with `pytest-cov` (≥ 80 % line coverage on changed code).
 - **Layout**:
   ```
@@ -92,6 +93,18 @@ Agents must stop and wait at these gates. They never approve on a human's behalf
 - **Secrets**: AWS Secrets Manager only. Never put secrets in code, Terraform variables files, workflow files or Jira.
 - **AWS auth from CI**: GitHub OIDC → per-environment IAM role. No long-lived access keys.
 - **Tags on every AWS resource**: `project`, `env`, `owner`, `jira-epic`, `data-classification`, `managed-by=terraform`.
+
+## API conventions (GraphQL)
+
+- **One endpoint:** `POST /graphql` (GraphQL over HTTP, JSON). Subscriptions over WebSocket at `/graphql` using the `graphql-transport-ws` protocol. `GET` queries are disabled (CSRF).
+- **Library:** Strawberry, code-first, mounted in FastAPI with `GraphQLRouter`. The schema is exported to `schema.graphql` in CI and changes to it are reviewed in the PR.
+- **Shape:** `Query`, `Mutation`, `Subscription` as in `docs/project-description.md` §11 (e.g. `createResearchJob`, `answerClarification`, `updateScenarioAssumptions`, `rerunComparison`, `approveReport`, `researchJobUpdated`). Long-running work is asynchronous: a mutation returns a job immediately; progress via `researchJobUpdated` subscription or polling `researchJob(id)`.
+- **Inputs:** every mutation takes a single `input` object type; every mutation that creates or reruns work accepts an `idempotencyKey`.
+- **Lists:** cursor pagination (Relay-style connections: `edges`, `node`, `pageInfo`, `first`/`after`) with a maximum page size of 100.
+- **Errors:** expected business errors are returned as typed results (union of success type and error types, e.g. `ValidationError`, `NotFoundError`); unexpected errors use the top-level `errors` array with `extensions.code` (`UNAUTHENTICATED`, `FORBIDDEN`, `BAD_USER_INPUT`, `INTERNAL`). Never return stack traces, SQL, or internal IDs that are not part of the schema.
+- **Security:** authentication on the request context; authorization checked in resolvers **and** the service layer (field-level where data is user-scoped); query depth limit 10, complexity/cost limit, alias and batch limits; introspection disabled outside `dev`; per-user rate limiting; no chain-of-thought or hidden model reasoning in any field.
+- **Versioning:** no URL versions; evolve additively and mark removals with `@deprecated(reason: ...)` for at least one release.
+- **Testing:** acceptance tests send GraphQL operations to `${BASE_URL}/graphql`; assert on `data` and on absence/presence of `errors`.
 
 ## Agent handoffs
 

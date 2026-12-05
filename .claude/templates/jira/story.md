@@ -22,7 +22,8 @@
 - <latency / audit logging / retention / accessibility items from the Epic that apply here>
 
 ## Notes
-- Assumptions, UI references, API sketch (optional).
+- Assumptions, UI references.
+- GraphQL operations affected (query / mutation / subscription names, key input and output fields), if the Story touches the API.
 
 ## Definition of Done
 - [ ] All ACs covered by automated tests tagged with this key

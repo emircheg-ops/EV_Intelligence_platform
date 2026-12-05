@@ -1,0 +1,47 @@
+[project]
+name = "ev-intelligence"
+version = "0.1.0"
+description = "EV Intelligence Platform: multi-agent research, comparison and decision support for electric vehicles"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "ruff",
+    "mypy",
+    "pytest",
+    "pytest-cov",
+    "httpx",
+    "bandit",
+    "pip-audit",
+]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "N", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+mypy_path = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "req(story, ac): links a test to a Jira Story key and acceptance criterion, e.g. @pytest.mark.req('SCRUM-34', 'AC1')",
+]
+addopts = "-ra"

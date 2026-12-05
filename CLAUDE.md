@@ -1,0 +1,106 @@
+# EV Intelligence Platform — conventions for the delivery agents
+
+This repository is built and run by a team of Claude Code subagents (see `.claude/agents/`).
+Every agent reads this file. Keep it accurate: it is the single source of truth for shared conventions.
+
+## Product
+
+- **What:** a multi-agent research, comparison and decision-support system for electric vehicles (EV comparison, TCO, evidence-backed recommendations).
+- **Source of truth for requirements:** Jira Epic **SCRUM-33 "EV Intelligence Platform - Idea"** and its child Stories. `docs/project-description.md` is a read-only copy of the original project description for reference; if it disagrees with Jira, Jira wins.
+- **Product stack (from the project description; confirm in Sprint 0):** Python + FastAPI + GraphQL API, Claude Agent SDK for the product's own research agents, PostgreSQL (+ pgvector), S3, SQS/EventBridge, ECS Fargate, Secrets Manager, CloudWatch + OpenTelemetry.
+- Do not confuse the two kinds of agents: `.claude/agents/` are the **delivery** agents that build this repo; the product's **runtime** agents (Research Supervisor, Market Research, Specification Analyst, Charging Specialist, Financial Analyst, Reliability & Warranty Analyst, Critic, Recommendation) are application code under `src/ev_intelligence/`.
+
+## Systems
+
+| What | Where |
+|---|---|
+| Requirements, bugs, security posture, compliance evidence | Jira Cloud — site `emircheg.atlassian.net`, cloudId `faf6e2ec-3c83-40cf-8d93-fe822c8abae9`, project **SCRUM** |
+| Code, IaC, CI/CD | This GitHub repository; GitHub Actions |
+| Cloud | AWS, region `eu-central-1` (change here if needed); accounts: `dev`, `staging`, `prod` (fill in IDs below) |
+| Jira access | Atlassian Rovo MCP server, configured in `.mcp.json` as `atlassian` → tools `mcp__atlassian__*` |
+
+AWS account IDs (fill in): dev `TODO`, staging `TODO`, prod `TODO`.
+
+> Confluence is **not** used. Everything that would normally live on a wiki lives in Jira issue descriptions and comments.
+
+## Jira model (project SCRUM)
+
+Issue types available: **Epic, Story, Task, Subtask**. There is no Bug type, so:
+
+| Concept | Jira representation |
+|---|---|
+| Feature / requirement set | Epic, label `req` |
+| Requirement | Story under the Epic, label `req` |
+| Requirements analysis feedback | Comment on the Epic (template `analysis-feedback.md`) |
+| Infrastructure change | Task, label `infra`, child of the feature Epic |
+| Bug | Task, labels `bug` + one of `sev1` `sev2` `sev3` `sev4`, summary prefixed `[BUG]` |
+| Security finding | Task, labels `bug` `security` + severity |
+| Threat model | Task, label `threat-model`, child of the feature Epic |
+| Security posture | Epic **"Security Posture"**, label `security-posture`; one Task per control, label `security-control` |
+| Compliance | Epics **"Compliance – SOC 2"** and **"Compliance – ISO 27001"**, label `compliance`; one Task per in-scope control, labels `compliance-control` + `soc2` or `iso27001` + control id (e.g. `soc2-CC8.1`, `iso-A.8.32`) |
+| Test report | Comment on the Epic (template `test-report.md`) |
+| Deployment record | Comment on the Epic and each released Story (template `deploy-record.md`) |
+
+Templates live in `.claude/templates/jira/`. Always use them; write descriptions in Markdown.
+
+### Workflow statuses (SCRUM)
+
+`To Do` → `In Progress` → `In Review` → `UAT` → `Done`
+
+| Status | Meaning in this pipeline |
+|---|---|
+| To Do | Written; not started |
+| In Progress | An agent or person is working on it |
+| In Review | Pull request open / awaiting human gate |
+| UAT | Deployed to **staging**, under acceptance testing |
+| Done | Accepted by QA **and** released to production |
+
+### Labels used by the pipeline
+
+`req`, `req-approved`, `analysis-gaps`, `analysis-passed`, `infra`, `bug`, `sev1`–`sev4`, `security`, `threat-model`, `security-posture`, `security-control`, `compliance`, `compliance-control`, `soc2`, `iso27001`, `qa-passed`, `qa-failed`, `gate-pending`, `released`.
+
+## Human approval gates
+
+Agents must stop and wait at these gates. They never approve on a human's behalf.
+
+1. **G1 – Requirements**: after the analyst reports `analysis-passed`, a human adds label `req-approved` to the Epic. No infra or code work starts on an Epic without it.
+2. **G2 – Infrastructure**: the infra agent opens a PR with a Terraform plan. A human reviews and merges; `terraform apply` runs only in GitHub Actions behind the `infra-<env>` environment with required reviewers. Local `terraform apply` is denied in `.claude/settings.json`.
+3. **G3 – Production deploy**: deploys to `production` run only through the GitHub environment `production`, which has required reviewers. Agents may trigger the workflow; a human approves it in GitHub.
+
+## Engineering conventions
+
+- **Language**: Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2 (if a DB is needed). Packaging with `pyproject.toml`.
+- **Quality**: `ruff` (lint + format), `mypy --strict` on `src/`, `pytest` with `pytest-cov` (≥ 80 % line coverage on changed code).
+- **Layout**:
+  ```
+  src/ev_intelligence/  application code (package `ev_intelligence`)
+  tests/unit/           developer tests
+  tests/integration/    developer tests against local containers
+  tests/acceptance/     QA tests, one file per Story, mapped to Jira keys
+  tests/evaluation/     benchmark / evaluation cases for agent output quality
+  tests/fixtures/       shared test data (synthetic or properly licensed only)
+  docs/                 project description, ADRs in docs/decisions/
+  infra/terraform/      modules/ and envs/{dev,staging,prod}/
+  .github/workflows/    ci.yml, security.yml, infra.yml, deploy.yml
+  Dockerfile
+  ```
+- **Traceability**: every test that proves an acceptance criterion carries `@pytest.mark.req("SCRUM-<n>", "AC<k>")`.
+- **Branches**: `feature/SCRUM-<n>-<slug>`, `fix/SCRUM-<n>-<slug>`, `infra/SCRUM-<n>-<slug>`. Never commit to `main`.
+- **Commits**: Conventional Commits with the Jira key, e.g. `feat(orders): add order cancel endpoint [SCRUM-42]`.
+- **PRs**: title starts with the Jira key; body links the issue and lists acceptance criteria covered. Every PR needs one human approval (branch protection).
+- **Compute**: ECS Fargate behind an ALB by default. Lambda only for event-driven/background functions when the requirement justifies it; record the decision in the infra Task.
+- **Secrets**: AWS Secrets Manager only. Never put secrets in code, Terraform variables files, workflow files or Jira.
+- **AWS auth from CI**: GitHub OIDC → per-environment IAM role. No long-lived access keys.
+- **Tags on every AWS resource**: `project`, `env`, `owner`, `jira-epic`, `data-classification`, `managed-by=terraform`.
+
+## Agent handoffs
+
+Agents do not call each other. The main session (or `/pipeline`) orchestrates and passes Jira keys between them. Each agent ends its run with a short **Handoff** block:
+
+```
+## Handoff
+- Result: <one line>
+- Jira: <keys created/updated>
+- Next agent: <name> | HUMAN GATE <G1|G2|G3>
+- Blockers: <none | list>
+```

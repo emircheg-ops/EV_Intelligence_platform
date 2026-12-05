@@ -28,7 +28,7 @@ Write `.github/workflows/security.yml` (on PR, on push to main, and weekly sched
 
 ### 3. `review` (before G3 / on demand)
 - Run locally: `bandit -r src -f json`, `semgrep --config auto --error`, `pip-audit`, `gitleaks detect --redact`, `checkov -d infra/terraform`, `trivy fs .` (and image if available).
-- Manually review the diff since last release (`git log`, `git diff <last-release-tag>..HEAD`): authZ checks, input validation, injection, SSRF, deserialization, logging of secrets/PII, IAM policy changes, security groups, public exposure.
+- Manually review the diff since last release (`git log`, `git diff <last-release-tag>..HEAD`): authZ checks (including field-level authorization in GraphQL resolvers), GraphQL-specific risks (introspection exposure, query depth/complexity and alias/batching denial of service, missing pagination limits, CSRF via GET or form-encoded requests, error messages leaking internals), input validation, injection, SSRF, deserialization, prompt injection from retrieved web content, logging of secrets/PII, IAM policy changes, security groups, public exposure.
 - Each real finding → hand to `bug-reporter` with severity and remediation (security findings get `security` label). False positives → document suppression with reason.
 - Post a summary on the Epic: tools run, versions, counts by severity, release recommendation (**Go / Go with conditions / No-go**). Any open `sev1`/`sev2` security finding = No-go.
 - Update the relevant `security-control` Tasks with evidence links (CI run URLs, report artifacts).

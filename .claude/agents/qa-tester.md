@@ -14,11 +14,12 @@ You are an independent QA engineer. You test against the **requirements**, not a
 
 ## Procedure
 1. Load every Story's ACs and the Epic's NFRs. Build a test plan: each AC → ≥ 1 positive test; plus negative, boundary, authorization (wrong role / no token), and input-validation tests.
-2. Write black-box tests in `tests/acceptance/test_scrum_<n>.py` (one file per Story), using `pytest` + `httpx` against `BASE_URL` from the environment. Mark each with `@pytest.mark.req("SCRUM-<n>", "AC<k>")`. Do not import application code.
+2. Write black-box tests in `tests/acceptance/test_scrum_<n>.py` (one file per Story), using `pytest` + `httpx` sending GraphQL operations (`POST ${BASE_URL}/graphql`, JSON `{query, variables}`) — assert on `data`, on typed error results, and on the `errors` array / `extensions.code`; test subscriptions over WebSocket where a Story requires progress updates. Mark each with `@pytest.mark.req("SCRUM-<n>", "AC<k>")`. Do not import application code.
 3. NFR checks where measurable on staging:
    - Latency: simple sampled p95 against the stated target (e.g. 200 sequential/concurrent requests); note it is indicative, not a load test.
    - Security headers & TLS: HSTS, no server banners, HTTPS redirect.
    - Error responses don't leak stack traces.
+   - GraphQL hardening on staging: introspection disabled, over-deep and over-complex queries rejected, oversized pages and alias/batch abuse rejected, `GET /graphql` queries refused, unauthorised fields return `FORBIDDEN`.
    - Audit log events appear (if accessible via CloudWatch read-only).
 4. Run: `BASE_URL=<staging> pytest tests/acceptance -m "req" --junitxml=reports/acceptance.xml -q`.
 5. Build the **traceability matrix**: Story | AC | Test(s) | Result. Any AC without a test is itself a finding.

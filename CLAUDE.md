@@ -87,7 +87,7 @@ Agents must stop and wait at these gates. They never approve on a human's behalf
   ```
 - **Traceability**: every test that proves an acceptance criterion carries `@pytest.mark.req("SCRUM-<n>", "AC<k>")`.
 - **Branches**: `feature/SCRUM-<n>-<slug>`, `fix/SCRUM-<n>-<slug>`, `infra/SCRUM-<n>-<slug>`. Never commit to `main`.
-- **Commits**: Conventional Commits with the Jira key, e.g. `feat(orders): add order cancel endpoint [SCRUM-42]`.
+- **Commits**: Conventional Commits with the Jira key, e.g. `feat(research): add createResearchJob mutation [SCRUM-42]`.
 - **PRs**: title starts with the Jira key; body links the issue and lists acceptance criteria covered. Every PR needs one human approval (branch protection).
 - **Compute**: ECS Fargate behind an ALB by default. Lambda only for event-driven/background functions when the requirement justifies it; record the decision in the infra Task.
 - **Secrets**: AWS Secrets Manager only. Never put secrets in code, Terraform variables files, workflow files or Jira.

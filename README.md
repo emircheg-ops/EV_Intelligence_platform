@@ -53,7 +53,20 @@ docs/                         project description, ADRs (docs/decisions/0001-gra
 1. Branch protection on `main`: PR required, 1 approval, status checks, no force push.
 2. GitHub environments: `dev`, `staging`, `production` (required reviewers), `infra-dev`, `infra-staging`, `infra-prod` (reviewers on staging/prod).
 3. Dependabot, secret scanning with push protection, code scanning.
-4. AWS per account: Terraform state bucket, GitHub OIDC provider, deploy role per environment; set `AWS_ROLE_ARN` in each GitHub environment.
+4. AWS per account: Terraform state bucket, GitHub OIDC provider, deploy role + terraform role + read-only plan role (see "AWS auth from CI" in `CLAUDE.md`); set variable `AWS_ROLE_ARN` in each of the six GitHub environments.
 5. Local tools: Claude Code, `gh`, Python 3.12+, Terraform 1.10+, `ruff`, `mypy`, `pytest`, `bandit`, `pip-audit`, `semgrep`, `gitleaks`, `trivy`, `checkov`, `tflint`.
+
+## Repository settings (checked 2026-12-06)
+
+| Setting | State |
+|---|---|
+| Branch protection on `main` | PR required, 1 approval, stale approvals dismissed, no force push, no deletion |
+| Admin bypass | Allowed while working solo; an admin merge counts as the human review — use it only after reviewing |
+| Required status checks | Off until `ci.yml` and `security.yml` exist; then require `ci` and `security` |
+| Environments | `dev`, `staging`, `production`*, `infra-dev`, `infra-staging`*, `infra-prod`* (* required reviewer) |
+| Secret scanning + push protection | On |
+| Dependabot alerts / security updates | Turn on (Settings → Code security) |
+| Code scanning | Turn on when `security.yml` uploads SARIF |
+| `AWS_ROLE_ARN` per environment | Not set yet (needs AWS setup) |
 
 Full guide: *Agent Delivery Pipeline — Setup & Usage Guide* (Claude doc).

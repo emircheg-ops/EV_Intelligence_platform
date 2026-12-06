@@ -99,7 +99,18 @@ Agents must stop and wait at these gates. They never approve on a human's behalf
 - **PRs**: title starts with the Jira key; body links the issue and lists acceptance criteria covered. Every PR needs one human approval (branch protection).
 - **Compute**: ECS Fargate behind an ALB by default. Lambda only for event-driven/background functions when the requirement justifies it; record the decision in the infra Task.
 - **Secrets**: AWS Secrets Manager only. Never put secrets in code, Terraform variables files, workflow files or Jira.
-- **AWS auth from CI**: GitHub OIDC → per-environment IAM role. No long-lived access keys.
+- **AWS auth from CI**: GitHub OIDC → IAM role, no long-lived access keys. Two roles per AWS account, each trusted **only** by its GitHub environment (`sub` = `repo:emircheg-ops/EV_Intelligence_platform:environment:<name>`); every GitHub environment stores its role ARN as the variable `AWS_ROLE_ARN`:
+
+  | GitHub environment | AWS account | Role | Used by | Required reviewer |
+  |---|---|---|---|---|
+  | `dev` | dev | deploy role (ECR push, ECS deploy) | `deploy.yml` | no |
+  | `staging` | staging | deploy role | `deploy.yml` | no |
+  | `production` | prod | deploy role | `deploy.yml` | **yes (G3)** |
+  | `infra-dev` | dev | terraform role (apply) | `infra.yml` | no |
+  | `infra-staging` | staging | terraform role | `infra.yml` | **yes (G2)** |
+  | `infra-prod` | prod | terraform role | `infra.yml` | **yes (G2)** |
+
+  Terraform `plan` on pull requests uses a separate read-only plan role per account, trusted by `repo:emircheg-ops/EV_Intelligence_platform:pull_request`.
 - **Tags on every AWS resource**: `project`, `env`, `owner`, `jira-epic`, `data-classification`, `managed-by=terraform`.
 
 ## API conventions (GraphQL)

@@ -58,7 +58,15 @@ Templates live in `.claude/templates/jira/`. Always use them; write descriptions
 
 ### Labels used by the pipeline
 
-`req`, `req-approved`, `analysis-gaps`, `analysis-passed`, `infra`, `bug`, `sev1`–`sev4`, `security`, `threat-model`, `security-posture`, `security-control`, `compliance`, `compliance-control`, `soc2`, `iso27001`, `qa-passed`, `qa-failed`, `gate-pending`, `released`.
+`req`, `req-approved`, `postMVP`, `analysis-gaps`, `analysis-passed`, `infra`, `bug`, `sev1`–`sev4`, `security`, `threat-model`, `security-posture`, `security-control`, `compliance`, `compliance-control`, `soc2`, `iso27001`, `qa-passed`, `qa-failed`, `gate-pending`, `released`.
+
+### Release scope: `postMVP`
+
+An Epic labelled `postMVP` is **out of scope for the MVP** (e.g. SCRUM-34 "Make a purchase for me").
+
+- Agents may read it, comment on it and refine its requirements (requirements-author / requirements-analyst) when a human asks.
+- No threat model, infrastructure, code, tests or deployment work starts on a `postMVP` Epic or its Stories, even if it carries `req-approved`.
+- Only a human removes the `postMVP` label. Agents never add or remove it.
 
 ## Human approval gates
 

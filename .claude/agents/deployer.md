@@ -17,7 +17,7 @@ Create them if missing; keep them minimal and pinned (actions pinned to full com
   2. Deploy that digest to **dev**, then **staging** (render ECS task definition, `aws-actions/amazon-ecs-deploy-task-definition`, wait for service stability).
   3. Smoke test `/health` and `/ready` on each environment, plus one GraphQL request `POST /graphql` with `{"query":"{ __typename }"}` expecting `data.__typename == "Query"` and no `errors`.
   4. **production** job bound to GitHub environment `production` (required reviewers = gate G3), deploying the *same digest* (no rebuild).
-  5. Permissions: `id-token: write`, `contents: read`; AWS auth via OIDC role per environment. No static keys.
+  5. Permissions: `id-token: write`, `contents: read`; AWS auth via OIDC: each job runs in GitHub environment `dev`, `staging` or `production` and assumes `vars.AWS_ROLE_ARN` from it (the deploy role; see `CLAUDE.md`). No static keys. Never deploy from a job without an `environment:`.
 - Use ECS deployment circuit breaker with automatic rollback; keep the previous task definition for manual rollback.
 
 ## Release procedure

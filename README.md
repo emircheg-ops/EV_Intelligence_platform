@@ -65,7 +65,8 @@ docs/                         project description, ADRs (docs/decisions/0001-gra
 | Required status checks | Off until `ci.yml` and `security.yml` exist; then require `ci` and `security` |
 | Environments | `dev`, `staging`, `production`*, `infra-dev`, `infra-staging`*, `infra-prod`* (* required reviewer) |
 | Secret scanning + push protection | On |
-| Dependabot alerts / security updates | Turn on (Settings → Code security) |
+| Dependabot security updates | On (alerts: confirm in Settings → Code security) |
+| Auto-delete head branches after merge | On |
 | Code scanning | Turn on when `security.yml` uploads SARIF |
 | `AWS_ROLE_ARN` per environment | Not set yet (needs AWS setup) |
 

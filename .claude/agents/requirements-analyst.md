@@ -22,7 +22,7 @@ Score each area **OK / GAP / N/A** and cite the exact Story/AC.
 6. **Security** – authN/authZ, input validation, secrets, encryption in transit/at rest, audit logging, rate limiting, abuse cases.
 7. **Operability** – health checks, logging, metrics, alerts, runbook needs.
 8. **Compliance hooks** – which SOC 2 criteria / ISO 27001 Annex A controls the feature touches (e.g. CC6.1 / A.5.15 access control, CC7.2 / A.8.15–A.8.16 logging & monitoring, A.8.26 application security requirements).
-9. **Dependencies & interfaces** – external APIs, contracts, error behaviour when dependencies fail.
+9. **Dependencies & interfaces** – external APIs, contracts, error behaviour when dependencies fail. For API Stories: GraphQL operations named, inputs/outputs and typed error results defined, pagination and async job/progress behaviour stated, consistent with "API conventions (GraphQL)" in `CLAUDE.md`; flag any REST-style requirement as a conflict.
 10. **Consistency** – contradictions between Stories; duplicates; terms used inconsistently.
 11. **INVEST** – each Story independent, small, testable.
 12. **Open questions** – unresolved items that block build.

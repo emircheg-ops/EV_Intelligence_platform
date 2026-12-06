@@ -3,6 +3,7 @@
 Multi-agent research, comparison and decision-support system for electric vehicles.
 
 - **Requirements:** Jira Epic [SCRUM-33](https://emircheg.atlassian.net/browse/SCRUM-33) (source of truth). Reference copy: [`docs/project-description.md`](docs/project-description.md).
+- **API:** GraphQL only, at `/graphql` — see [ADR 0001](docs/decisions/0001-graphql-api.md) and "API conventions (GraphQL)" in [`CLAUDE.md`](CLAUDE.md).
 - **Built by:** ten Claude Code delivery agents with three human approval gates (below).
 
 ## Delivery agents
@@ -12,7 +13,7 @@ Multi-agent research, comparison and decision-support system for electric vehicl
 | 1 | `requirements-author` | Idea → Jira Epic + Stories with Given/When/Then ACs |
 | 2 | `requirements-analyst` | Independent review; posts gaps; `analysis-passed` / `analysis-gaps` |
 | 3 | `infra-engineer` | Terraform for AWS (ECS Fargate default); PR with plan |
-| 4 | `python-developer` | Python/FastAPI code, test-first, PR per Story |
+| 4 | `python-developer` | Python GraphQL API (Strawberry on FastAPI), test-first, PR per Story |
 | 5 | `deployer` | GitHub Actions CI/CD; dev → staging → prod (gated) |
 | 6 | `qa-tester` | Black-box acceptance tests vs ACs on staging; traceability |
 | 7 | `bug-reporter` | Deduplicated, reproducible bug Tasks with severity |
@@ -45,7 +46,7 @@ CLAUDE.md                     shared conventions for all agents
 src/ev_intelligence/          application code
 tests/                        unit, integration, acceptance, evaluation, fixtures
 infra/terraform/              modules/ and envs/{dev,staging,prod}
-docs/                         project description, ADRs (docs/decisions/)
+docs/                         project description, ADRs (docs/decisions/0001-graphql-api.md, …)
 ```
 
 ## One-time setup (before the first real run)
